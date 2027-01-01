@@ -29,7 +29,59 @@ On Debian or Ubuntu:
 sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev
 ```
 
-## Run the application
+## Installation
+
+Packages for Debian, RPM, Arch Linux, NixOS, and Flatpak are available on the [releases page](https://github.com/pixtolero/wt-tarmac/releases). The current prerelease is `v0.1.0`.
+
+Set the release tag to download:
+
+```bash
+RELEASE=v0.1.0
+```
+
+Download the packages into an empty directory. These commands use [GitHub CLI](https://cli.github.com/).
+
+### Debian / Ubuntu
+
+```bash
+gh release download "$RELEASE" --repo pixtolero/wt-tarmac --pattern '*.deb'
+sudo apt install ./wt-tarmac_*.deb
+```
+
+### Fedora / RPM
+
+```bash
+gh release download "$RELEASE" --repo pixtolero/wt-tarmac --pattern '*.rpm'
+sudo dnf install ./wt-tarmac-*.rpm
+```
+
+### Arch Linux
+
+```bash
+gh release download "$RELEASE" --repo pixtolero/wt-tarmac --pattern '*.pkg.tar.zst'
+sudo pacman -U ./wt-tarmac-*.pkg.tar.zst
+```
+
+### NixOS
+
+Build and install the package from the Nix recipe:
+
+```bash
+git clone https://github.com/pixtolero/wt-tarmac.git
+cd wt-tarmac
+nix-build packaging/nix/default.nix
+nix profile install ./result
+```
+
+### Flatpak
+
+```bash
+gh release download "$RELEASE" --repo pixtolero/wt-tarmac --pattern '*.flatpak'
+flatpak install --user ./wt-tarmac.flatpak
+flatpak run io.github.pixtolero.wt_tarmac
+```
+
+## Build from source
 
 ```bash
 cargo run -p wt-tarmac
@@ -60,6 +112,6 @@ WT Tarmac is an independent project with no affiliation with Gaijin.
 
 ## CI and packages
 
-GitHub Actions runs formatting, Clippy, and workspace tests on every push and pull request. Pushing a `v*` tag builds Debian, RPM, Arch Linux, NixOS, and Flatpak packages and uploads them to the GitHub Release.
+GitHub Actions runs formatting, Clippy, and workspace tests on every push and pull request. Pushing a `v*` tag builds Debian, RPM, Arch Linux, NixOS, and Flatpak packages and uploads them to the GitHub prerelease.
 
 See [Packaging and releases](packaging/README.md) for package recipes and release details.
