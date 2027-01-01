@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unit tests for the core crate and Linux build documentation.
 - GitHub Actions CI for formatting, Clippy, and workspace tests.
 - Tag-driven package builds and GitHub Releases publication for Debian, RPM, Arch Linux, NixOS, and Flatpak.
-- Installation instructions for every package format and GitHub prerelease publication.
+- Installation instructions for every package format and GitHub release publication.
 - Fix the prerelease job checkout and support publishing an existing tag through `workflow_dispatch`.
 
 ## [0.2.0] - 2027-01-01
@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add the public WT Live feed with search, sorting, pagination, publication links, and skin details.
 - Add official-host download validation and safe ZIP installation into `UserSkins` without overwriting existing skins.
+
+### Changed
+
+- Publish normal GitHub releases by default, with optional prereleases for manual workflow runs.
 
 ### Fixed
 
