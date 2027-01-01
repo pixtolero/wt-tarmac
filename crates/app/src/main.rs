@@ -7,6 +7,6 @@ fn main() {
     let application = adw::Application::builder()
         .application_id("io.github.pixtolero.wt_tarmac")
         .build();
-    application.connect_startup(|application| ui::build_window(application));
+    application.connect_startup(ui::build_window);
     application.run();
 }

@@ -1,0 +1,34 @@
+app-id: io.github.pixtolero.wt_tarmac
+runtime: org.gnome.Platform
+runtime-version: "48"
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: wt-tarmac
+finish-args:
+  - --share=ipc
+  - --device=dri
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --filesystem=host
+modules:
+  - name: wt-tarmac
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/wt-tarmac/cargo
+        CARGO_NET_OFFLINE: "true"
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml --locked --verbose
+      - cargo build --offline --release --locked --package wt-tarmac
+      - install -Dm755 target/release/wt-tarmac ${FLATPAK_DEST}/bin/wt-tarmac
+      - install -Dm644 packaging/desktop/io.github.pixtolero.wt_tarmac.desktop ${FLATPAK_DEST}/share/applications/io.github.pixtolero.wt_tarmac.desktop
+      - install -Dm644 packaging/icons/io.github.pixtolero.wt_tarmac.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.pixtolero.wt_tarmac.svg
+      - install -Dm644 LICENSE ${FLATPAK_DEST}/share/licenses/wt-tarmac/LICENSE
+    sources:
+      - type: git
+        url: https://github.com/pixtolero/wt-tarmac.git
+        tag: v0.1.0
+        commit: 460e52f15990e5156680eb348ab67d8affba6681
+      - cargo-sources.json

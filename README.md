@@ -57,3 +57,9 @@ cargo check --workspace
 - `crates/app`: GTK/libadwaita interface.
 
 WT Tarmac is an independent project with no affiliation with Gaijin.
+
+## CI and packages
+
+GitHub Actions runs formatting, Clippy, and workspace tests on every push and pull request. Pushing a `v*` tag builds Debian, RPM, Arch Linux, NixOS, and Flatpak packages and uploads them to the GitHub Release.
+
+See [Packaging and releases](packaging/README.md) for package recipes and release details.

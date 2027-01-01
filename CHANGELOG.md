@@ -15,3 +15,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Game installation validation and an installed `UserSkins` browser with search.
 - Creation and opening of the `UserSkins` folder from the interface.
 - Unit tests for the dependency-free core crate and Linux build documentation.
+- GitHub Actions CI for formatting, Clippy, and workspace tests.
+- Tag-driven package builds and GitHub Releases publication for Debian, RPM, Arch Linux, NixOS, and Flatpak.
