@@ -60,20 +60,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Install packaging dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libgtk-4-dev libadwaita-1-dev rpm
       - name: Build RPM package
         run: |
           set -euo pipefail
           version=$(awk -F '"' '/^version = / { print $2; exit }' crates/app/Cargo.toml)
-          mkdir -p rpmbuild/BUILD rpmbuild/RPMS rpmbuild/SOURCES rpmbuild/SPECS
-          git archive --format=tar.gz --prefix="wt-tarmac-$version/" -o "rpmbuild/SOURCES/wt-tarmac-$version.tar.gz" HEAD
-          cp packaging/rpm/wt-tarmac.spec rpmbuild/SPECS/
-          rpmbuild --define "_topdir $PWD/rpmbuild" --define "pkgversion $version" -bb rpmbuild/SPECS/wt-tarmac.spec
+          docker run --rm -v "$PWD:/work" -w /work fedora:latest bash /work/packaging/rpm/build.sh "$version"
       - name: Upload RPM artifact
         uses: actions/upload-artifact@v4
         with:
