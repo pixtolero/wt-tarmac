@@ -18,4 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions CI for formatting, Clippy, and workspace tests.
 - Tag-driven package builds and GitHub Releases publication for Debian, RPM, Arch Linux, NixOS, and Flatpak.
 - Installation instructions for every package format and GitHub prerelease publication.
+
+## [0.1.1] - 2027-01-01
+
+### Fixed
+
 - Fix RPM builds by running `rpmbuild` in Fedora with native build dependencies.

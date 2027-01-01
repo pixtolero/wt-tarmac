@@ -1,4 +1,4 @@
-{ pkgs ? import <nixpkgs> { }, version ? "0.1.0" }:
+{ pkgs ? import <nixpkgs> { }, version ? "0.1.1" }:
 
 let
   src = pkgs.lib.cleanSource ../..;
