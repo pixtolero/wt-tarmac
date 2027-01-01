@@ -738,7 +738,7 @@ dependencies = [
 
 [[package]]
 name = "wt-tarmac"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gtk4",
  "libadwaita",
@@ -747,4 +747,4 @@ dependencies = [
 
 [[package]]
 name = "wt-tarmac-core"
-version = "0.1.0"
+version = "0.1.1"
