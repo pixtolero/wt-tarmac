@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- MIT license for the new wt-tarmac code, with a separate attribution note for the original project and third-party assets.
+- Initial Rust workspace with a GTK 4/libadwaita interface.
+- Automatic War Thunder detection through standard Steam and Flatpak library folders.
+- Game installation validation and an installed `UserSkins` browser with search.
+- Creation and opening of the `UserSkins` folder from the interface.
+- Unit tests for the dependency-free core crate and Linux build documentation.
