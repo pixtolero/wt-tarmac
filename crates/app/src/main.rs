@@ -1,3 +1,4 @@
+mod live_ui;
 mod ui;
 
 use adw::prelude::*;

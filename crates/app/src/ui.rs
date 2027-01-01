@@ -18,6 +18,7 @@ struct State {
 }
 
 struct Ui {
+    application: adw::Application,
     window: adw::ApplicationWindow,
     game_label: gtk::Label,
     status_label: gtk::Label,
@@ -26,6 +27,7 @@ struct Ui {
     choose_button: gtk::Button,
     refresh_button: gtk::Button,
     open_button: gtk::Button,
+    live_button: gtk::Button,
     state: RefCell<State>,
 }
 
@@ -97,7 +99,7 @@ impl Ui {
         content.append(&search_entry);
 
         let skin_list = gtk::ListBox::new();
-        skin_list.set_selection_mode(gtk::SelectionMode::None);
+        skin_list.set_selection_mode(gtk::SelectionMode::Single);
         skin_list.add_css_class("boxed-list");
         let scrolled_list = gtk::ScrolledWindow::builder()
             .child(&skin_list)
@@ -112,8 +114,10 @@ impl Ui {
         let refresh_button = gtk::Button::with_label("Refresh");
         let open_button = gtk::Button::with_label("Open UserSkins");
         open_button.set_sensitive(false);
+        let live_button = gtk::Button::with_label("Browse WT Live");
         actions.append(&refresh_button);
         actions.append(&open_button);
+        actions.append(&live_button);
         content.append(&actions);
 
         let status_label = gtk::Label::builder()
@@ -130,6 +134,7 @@ impl Ui {
         window.set_content(Some(&toolbar));
 
         Self {
+            application: application.clone(),
             window,
             game_label,
             status_label,
@@ -138,6 +143,7 @@ impl Ui {
             choose_button,
             refresh_button,
             open_button,
+            live_button,
             state: RefCell::new(State::default()),
         }
     }
@@ -156,13 +162,25 @@ impl Ui {
             .connect_clicked(move |_| ui.open_user_skins());
 
         let ui = Rc::clone(self);
+        self.live_button.connect_clicked(move |_| {
+            let game_root = ui.state.borrow().game_root.clone();
+            let application = ui.application.clone();
+            let refresh_ui = Rc::clone(&ui);
+            crate::live_ui::build_window(
+                &application,
+                game_root,
+                Rc::new(move || refresh_ui.refresh_skins()),
+            );
+        });
+
+        let ui = Rc::clone(self);
         self.search_entry.connect_search_changed(move |entry| {
             ui.state.borrow_mut().query = entry.text().to_string();
             ui.render_skins();
         });
     }
 
-    fn initialize(&self) {
+    fn initialize(self: &Rc<Self>) {
         if let Some(root) = detect_game() {
             self.set_game_root(root);
         } else {
@@ -202,7 +220,7 @@ impl Ui {
         );
     }
 
-    fn set_game_root(&self, root: PathBuf) {
+    fn set_game_root(self: &Rc<Self>, root: PathBuf) {
         self.state.borrow_mut().game_root = Some(root.clone());
         self.game_label
             .set_label(&format!("Game folder: {}", root.display()));
@@ -210,7 +228,7 @@ impl Ui {
         self.refresh_skins();
     }
 
-    fn refresh_skins(&self) {
+    fn refresh_skins(self: &Rc<Self>) {
         let root = self.state.borrow().game_root.clone();
         let Some(root) = root else {
             self.state.borrow_mut().skins.clear();
@@ -231,7 +249,7 @@ impl Ui {
         }
     }
 
-    fn render_skins(&self) {
+    fn render_skins(self: &Rc<Self>) {
         let (skins, query) = {
             let state = self.state.borrow();
             (state.skins.clone(), state.query.clone())
@@ -268,6 +286,19 @@ impl Ui {
 
         for skin in visible {
             let row = gtk::ListBoxRow::new();
+            row.set_tooltip_text(Some("Open skin folder"));
+            let path = skin.path.clone();
+            let ui = Rc::downgrade(self);
+            let click = gtk::GestureClick::new();
+            click.set_button(gtk::gdk::BUTTON_PRIMARY);
+            click.connect_pressed(move |_, n_press, _, _| {
+                if n_press == 1 {
+                    if let Some(ui) = ui.upgrade() {
+                        ui.open_path(&path);
+                    }
+                }
+            });
+            row.add_controller(click);
             let labels = gtk::Box::builder()
                 .orientation(gtk::Orientation::Vertical)
                 .spacing(4)
