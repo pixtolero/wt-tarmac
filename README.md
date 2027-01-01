@@ -12,9 +12,11 @@ This initial version lays the foundation for a skin manager:
 - Support for native and Flatpak Steam installations;
 - Game folder validation before making changes;
 - Browsing direct and nested skin folders in `UserSkins`, with search and click-to-open;
-- Creating and opening the `UserSkins` folder.
+- Creating and opening the `UserSkins` folder;
+- Browsing the public WT Live feed with search, sorting, and pagination;
+- Opening WT Live publications and downloading skins into `UserSkins`.
 
-Skin downloading, importing, and cockpit editing will be added progressively.
+WT Live downloads use official HTTPS hosts and validate redirects and ZIP archives before installation. Cockpit editing will be added progressively.
 
 ## Prerequisites
 
@@ -89,6 +91,12 @@ cargo run -p wt-tarmac
 
 The application first looks for an installation in the usual Steam folders. If none is found, use **Choose game folder** and select the `War Thunder` folder.
 
+## WT Live
+
+Click **Browse WT Live** to open the public skin feed. Type in the search field and press Enter, choose a sort order, or use **Load more** to fetch additional pages. **Open on WT Live** opens the publication in your browser.
+
+Choose your game folder before using **Download & install**. The application downloads the official archive, checks its paths and contents, and installs it in a new folder under `UserSkins` without overwriting an existing skin. Return to the main window and click **Refresh** to see the installed skins.
+
 ## Tests
 
 The core does not depend on GTK and can be tested separately:
@@ -105,7 +113,7 @@ cargo check --workspace
 
 ## Structure
 
-- `crates/core`: Steam detection, installation validation, and `UserSkins` reading;
+- `crates/core`: Steam detection, installation validation, WT Live feed/download support, and `UserSkins` handling;
 - `crates/app`: GTK/libadwaita interface.
 
 WT Tarmac is an independent project with no affiliation with Gaijin.

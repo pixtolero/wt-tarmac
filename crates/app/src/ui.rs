@@ -18,6 +18,7 @@ struct State {
 }
 
 struct Ui {
+    application: adw::Application,
     window: adw::ApplicationWindow,
     game_label: gtk::Label,
     status_label: gtk::Label,
@@ -26,6 +27,7 @@ struct Ui {
     choose_button: gtk::Button,
     refresh_button: gtk::Button,
     open_button: gtk::Button,
+    live_button: gtk::Button,
     state: RefCell<State>,
 }
 
@@ -112,8 +114,10 @@ impl Ui {
         let refresh_button = gtk::Button::with_label("Refresh");
         let open_button = gtk::Button::with_label("Open UserSkins");
         open_button.set_sensitive(false);
+        let live_button = gtk::Button::with_label("Browse WT Live");
         actions.append(&refresh_button);
         actions.append(&open_button);
+        actions.append(&live_button);
         content.append(&actions);
 
         let status_label = gtk::Label::builder()
@@ -130,6 +134,7 @@ impl Ui {
         window.set_content(Some(&toolbar));
 
         Self {
+            application: application.clone(),
             window,
             game_label,
             status_label,
@@ -138,6 +143,7 @@ impl Ui {
             choose_button,
             refresh_button,
             open_button,
+            live_button,
             state: RefCell::new(State::default()),
         }
     }
@@ -154,6 +160,18 @@ impl Ui {
         let ui = Rc::clone(self);
         self.open_button
             .connect_clicked(move |_| ui.open_user_skins());
+
+        let ui = Rc::clone(self);
+        self.live_button.connect_clicked(move |_| {
+            let game_root = ui.state.borrow().game_root.clone();
+            let application = ui.application.clone();
+            let refresh_ui = Rc::clone(&ui);
+            crate::live_ui::build_window(
+                &application,
+                game_root,
+                Rc::new(move || refresh_ui.refresh_skins()),
+            );
+        });
 
         let ui = Rc::clone(self);
         self.search_entry.connect_search_changed(move |entry| {

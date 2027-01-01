@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installation instructions for every package format and GitHub prerelease publication.
 - Fix the prerelease job checkout and support publishing an existing tag through `workflow_dispatch`.
 - Support nested skin folders and open a skin folder when its row is clicked.
+- Add the public WT Live feed with search, sorting, pagination, publication links, and skin details.
+- Add official-host download validation and safe ZIP installation into `UserSkins` without overwriting existing skins.
 
 ## [0.1.1] - 2027-01-01
 
