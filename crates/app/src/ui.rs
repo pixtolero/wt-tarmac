@@ -48,7 +48,7 @@ impl Ui {
         let header = adw::HeaderBar::new();
         header.set_title_widget(Some(&adw::WindowTitle::new(
             "WT Tarmac",
-            "Gestionnaire de skins pour War Thunder",
+            "War Thunder skin manager",
         )));
 
         let content = gtk::Box::builder()
@@ -73,12 +73,12 @@ impl Ui {
             .spacing(12)
             .build();
         let game_label = gtk::Label::builder()
-            .label("Aucune installation détectée")
+            .label("No installation detected")
             .xalign(0.0)
             .wrap(true)
             .hexpand(true)
             .build();
-        let choose_button = gtk::Button::with_label("Choisir le dossier du jeu");
+        let choose_button = gtk::Button::with_label("Choose game folder");
         choose_button.set_valign(gtk::Align::Center);
         game_row.append(&game_label);
         game_row.append(&choose_button);
@@ -86,14 +86,14 @@ impl Ui {
         content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
 
         let skins_heading = gtk::Label::builder()
-            .label("Skins installés")
+            .label("Installed skins")
             .xalign(0.0)
             .build();
         skins_heading.add_css_class("title-3");
         content.append(&skins_heading);
 
         let search_entry = gtk::SearchEntry::new();
-        search_entry.set_placeholder_text(Some("Rechercher un skin"));
+        search_entry.set_placeholder_text(Some("Search for a skin"));
         content.append(&search_entry);
 
         let skin_list = gtk::ListBox::new();
@@ -109,15 +109,15 @@ impl Ui {
             .orientation(gtk::Orientation::Horizontal)
             .spacing(12)
             .build();
-        let refresh_button = gtk::Button::with_label("Actualiser");
-        let open_button = gtk::Button::with_label("Ouvrir UserSkins");
+        let refresh_button = gtk::Button::with_label("Refresh");
+        let open_button = gtk::Button::with_label("Open UserSkins");
         open_button.set_sensitive(false);
         actions.append(&refresh_button);
         actions.append(&open_button);
         content.append(&actions);
 
         let status_label = gtk::Label::builder()
-            .label("Sélectionnez votre installation de War Thunder.")
+            .label("Select your War Thunder installation.")
             .xalign(0.0)
             .wrap(true)
             .build();
@@ -172,7 +172,7 @@ impl Ui {
 
     fn choose_game_folder(self: &Rc<Self>) {
         let dialog = gtk::FileDialog::builder()
-            .title("Choisir le dossier d’installation de War Thunder")
+            .title("Choose the War Thunder installation folder")
             .modal(true)
             .build();
         let ui = Rc::clone(self);
@@ -183,19 +183,19 @@ impl Ui {
                 Ok(folder) => {
                     let Some(path) = folder.path() else {
                         ui.show_error(
-                            "Dossier introuvable",
-                            "Le dossier sélectionné n’est pas accessible localement.",
+                            "Folder not found",
+                            "The selected folder is not accessible locally.",
                         );
                         return;
                     };
                     match validate_game_root(&path) {
                         Ok(root) => ui.set_game_root(root),
-                        Err(error) => ui.show_error("Dossier invalide", &error),
+                        Err(error) => ui.show_error("Invalid folder", &error),
                     }
                 }
                 Err(error) => {
                     if !error.matches(gtk::gio::IOErrorEnum::Cancelled) {
-                        ui.show_error("Sélection annulée", &error.to_string());
+                        ui.show_error("Selection canceled", &error.to_string());
                     }
                 }
             },
@@ -205,7 +205,7 @@ impl Ui {
     fn set_game_root(&self, root: PathBuf) {
         self.state.borrow_mut().game_root = Some(root.clone());
         self.game_label
-            .set_label(&format!("Dossier du jeu : {}", root.display()));
+            .set_label(&format!("Game folder: {}", root.display()));
         self.open_button.set_sensitive(true);
         self.refresh_skins();
     }
@@ -216,7 +216,7 @@ impl Ui {
             self.state.borrow_mut().skins.clear();
             self.render_skins();
             self.status_label
-                .set_label("Sélectionnez votre installation de War Thunder.");
+                .set_label("Select your War Thunder installation.");
             return;
         };
         match installed_skins(&root) {
@@ -225,9 +225,9 @@ impl Ui {
                 self.state.borrow_mut().skins = skins;
                 self.render_skins();
                 self.status_label
-                    .set_label(&format!("{} skin(s) installé(s) dans UserSkins.", count));
+                    .set_label(&format!("{} installed skin(s) in UserSkins.", count));
             }
-            Err(error) => self.show_error("Impossible de lire les skins", &error),
+            Err(error) => self.show_error("Could not read skins", &error),
         }
     }
 
@@ -247,9 +247,9 @@ impl Ui {
         }
         if visible.is_empty() {
             let message = if skins.is_empty() {
-                "Aucun skin installé pour le moment."
+                "No skins installed yet."
             } else {
-                "Aucun skin ne correspond à cette recherche."
+                "No skins match this search."
             };
             let row = gtk::ListBoxRow::new();
             row.set_selectable(false);
@@ -292,28 +292,25 @@ impl Ui {
         let root = self.state.borrow().game_root.clone();
         let Some(root) = root else {
             self.status_label
-                .set_label("Sélectionnez votre installation de War Thunder.");
+                .set_label("Select your War Thunder installation.");
             return;
         };
         match ensure_skins_root(&root) {
             Ok(path) => self.open_path(&path),
-            Err(error) => self.show_error("Impossible d’ouvrir UserSkins", &error),
+            Err(error) => self.show_error("Could not open UserSkins", &error),
         }
     }
 
     fn open_path(&self, path: &Path) {
         if let Err(error) = std::process::Command::new("xdg-open").arg(path).spawn() {
-            self.show_error(
-                "Impossible d’ouvrir le dossier",
-                &format!("xdg-open : {error}"),
-            );
+            self.show_error("Could not open the folder", &format!("xdg-open : {error}"));
         }
     }
 
     fn show_error(&self, title: &str, message: &str) {
         self.status_label.set_label(message);
         let dialog = adw::AlertDialog::new(Some(title), Some(message));
-        dialog.add_response("close", "Fermer");
+        dialog.add_response("close", "Close");
         dialog.set_close_response("close");
         dialog.set_default_response(Some("close"));
         dialog.present(Some(&self.window));

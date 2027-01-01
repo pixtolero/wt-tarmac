@@ -16,9 +16,9 @@ pub fn is_game_root(path: &Path) -> bool {
 pub fn validate_game_root(path: &Path) -> Result<PathBuf, String> {
     let root = path
         .canonicalize()
-        .map_err(|error| format!("Impossible d’accéder au dossier sélectionné : {error}"))?;
+        .map_err(|error| format!("Could not access the selected folder: {error}"))?;
     if !is_game_root(&root) {
-        return Err("Ce dossier ne semble pas être une installation de War Thunder.".to_owned());
+        return Err("This folder does not look like a War Thunder installation.".to_owned());
     }
     Ok(root)
 }

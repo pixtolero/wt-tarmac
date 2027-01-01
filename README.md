@@ -1,51 +1,51 @@
 # wt-tarmac
 
-Version Linux de **WT Skin Studio / TarmacWT**, écrite avec **GTK 4** et **libadwaita**.
+Linux version of **WT Skin Studio / TarmacWT**, built with **GTK 4** and **libadwaita**.
 
 > Based on [WT Skin Studio](https://github.com/Chirooon/wt-skin-studio) by [Chirooon](https://github.com/Chirooon).
 
-## État du projet
+## Project status
 
-Cette première version pose les bases du gestionnaire de skins :
+This initial version lays the foundation for a skin manager:
 
-- détection automatique de War Thunder dans Steam, y compris les bibliothèques Steam supplémentaires ;
-- prise en charge des installations Steam natives et Flatpak ;
-- validation du dossier de jeu avant toute modification ;
-- liste des dossiers présents dans `UserSkins`, avec recherche ;
-- création et ouverture du dossier `UserSkins`.
+- Automatic War Thunder detection in Steam, including additional Steam libraries;
+- Support for native and Flatpak Steam installations;
+- Game folder validation before making changes;
+- Browsing folders in `UserSkins`, with search;
+- Creating and opening the `UserSkins` folder.
 
-Le téléchargement de skins, l’importation et l’édition des cockpits seront ajoutés progressivement.
+Skin downloading, importing, and cockpit editing will be added progressively.
 
-## Prérequis
+## Prerequisites
 
-- Rust avec Cargo ;
-- GTK 4.10 ou plus récent ;
-- libadwaita 1.5 ou plus récent ;
-- `xdg-open` pour ouvrir un dossier depuis l’interface.
+- Rust with Cargo;
+- GTK 4.10 or newer;
+- libadwaita 1.5 or newer;
+- `xdg-open` to open folders from the interface.
 
-Sur Debian ou Ubuntu :
+On Debian or Ubuntu:
 
 ```bash
 sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev
 ```
 
-## Lancer l’application
+## Run the application
 
 ```bash
 cargo run -p wt-tarmac
 ```
 
-L’application recherche d’abord une installation dans les dossiers Steam usuels. Si elle n’en trouve pas, utilisez **Choisir le dossier du jeu** et sélectionnez le dossier `War Thunder`.
+The application first looks for an installation in the usual Steam folders. If none is found, use **Choose game folder** and select the `War Thunder` folder.
 
 ## Tests
 
-Le noyau ne dépend pas de GTK et peut être testé séparément :
+The core does not depend on GTK and can be tested separately:
 
 ```bash
 cargo test -p wt-tarmac-core
 ```
 
-Pour vérifier toute l’interface sur une machine avec les bibliothèques GTK installées :
+To check the entire interface on a machine with the GTK libraries installed:
 
 ```bash
 cargo check --workspace
@@ -53,7 +53,13 @@ cargo check --workspace
 
 ## Structure
 
-- `crates/core` : détection Steam, validation des installations et lecture de `UserSkins` ;
-- `crates/app` : interface GTK/libadwaita.
+- `crates/core`: Steam detection, installation validation, and `UserSkins` reading;
+- `crates/app`: GTK/libadwaita interface.
 
-WT Tarmac est un projet indépendant, sans affiliation avec Gaijin.
+WT Tarmac is an independent project with no affiliation with Gaijin.
+
+## CI and packages
+
+GitHub Actions runs formatting, Clippy, and workspace tests on every push and pull request. Pushing a `v*` tag builds Debian, RPM, Arch Linux, NixOS, and Flatpak packages and uploads them to the GitHub Release.
+
+See [Packaging and releases](packaging/README.md) for package recipes and release details.

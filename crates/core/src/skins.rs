@@ -18,23 +18,23 @@ pub fn skins_root(game_root: &Path) -> PathBuf {
 
 pub fn ensure_skins_root(game_root: &Path) -> Result<PathBuf, String> {
     if !is_game_root(game_root) {
-        return Err("Choisissez d’abord un dossier d’installation de War Thunder.".to_owned());
+        return Err("Choose a War Thunder installation folder first.".to_owned());
     }
     let root = skins_root(game_root);
     match fs::symlink_metadata(&root) {
         Ok(metadata) => {
             if metadata.file_type().is_symlink() || !metadata.is_dir() {
                 return Err(
-                    "Le dossier UserSkins doit être un dossier réel, pas un lien.".to_owned(),
+                    "The UserSkins folder must be a real directory, not a symlink.".to_owned(),
                 );
             }
         }
         Err(error) if error.kind() == ErrorKind::NotFound => {
             fs::create_dir(&root)
-                .map_err(|error| format!("Impossible de créer UserSkins : {error}"))?;
+                .map_err(|error| format!("Could not create UserSkins: {error}"))?;
         }
         Err(error) => {
-            return Err(format!("Impossible de lire UserSkins : {error}"));
+            return Err(format!("Could not read UserSkins: {error}"));
         }
     }
     Ok(root)
@@ -45,20 +45,20 @@ pub fn installed_skins(game_root: &Path) -> Result<Vec<InstalledSkin>, String> {
     let metadata = match fs::symlink_metadata(&root) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(format!("Impossible de lire UserSkins : {error}")),
+        Err(error) => return Err(format!("Could not read UserSkins: {error}")),
     };
     if metadata.file_type().is_symlink() || !metadata.is_dir() {
-        return Err("Le dossier UserSkins doit être un dossier réel, pas un lien.".to_owned());
+        return Err("The UserSkins folder must be a real directory, not a symlink.".to_owned());
     }
 
     let entries =
-        fs::read_dir(&root).map_err(|error| format!("Impossible de lire UserSkins : {error}"))?;
+        fs::read_dir(&root).map_err(|error| format!("Could not read UserSkins: {error}"))?;
     let mut skins = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|error| format!("Impossible de lire UserSkins : {error}"))?;
+        let entry = entry.map_err(|error| format!("Could not read UserSkins: {error}"))?;
         let file_type = entry
             .file_type()
-            .map_err(|error| format!("Impossible de lire un skin : {error}"))?;
+            .map_err(|error| format!("Could not read a skin: {error}"))?;
         if !file_type.is_dir() || file_type.is_symlink() {
             continue;
         }

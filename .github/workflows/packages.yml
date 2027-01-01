@@ -1,0 +1,174 @@
+name: Packages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debian:
+    name: Debian package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libgtk-4-dev libadwaita-1-dev dpkg-dev desktop-file-utils
+      - name: Build Debian package
+        run: |
+          set -euo pipefail
+          version=$(awk -F '"' '/^version = / { print $2; exit }' crates/app/Cargo.toml)
+          architecture=$(dpkg --print-architecture)
+          cargo build --release --locked --package wt-tarmac
+          root=packaging/deb/root
+          rm -rf "$root"
+          install -Dm755 target/release/wt-tarmac "$root/usr/bin/wt-tarmac"
+          install -Dm644 packaging/desktop/io.github.pixtolero.wt_tarmac.desktop "$root/usr/share/applications/io.github.pixtolero.wt_tarmac.desktop"
+          install -Dm644 packaging/icons/io.github.pixtolero.wt_tarmac.svg "$root/usr/share/icons/hicolor/scalable/apps/io.github.pixtolero.wt_tarmac.svg"
+          install -Dm644 LICENSE "$root/usr/share/doc/wt-tarmac/copyright"
+          mkdir -p "$root/DEBIAN"
+          {
+            echo "Package: wt-tarmac"
+            echo "Version: $version"
+            echo "Section: games"
+            echo "Priority: optional"
+            echo "Architecture: $architecture"
+            echo "Maintainer: pixtolero"
+            echo "Depends: libc6, libgtk-4-1, libadwaita-1-0"
+            echo "Description: War Thunder skin manager for Linux"
+            echo " WT Tarmac provides a GTK/libadwaita interface for managing War Thunder skins."
+          } > "$root/DEBIAN/control"
+          dpkg-deb --build "$root" "wt-tarmac_${version}_${architecture}.deb"
+      - name: Upload Debian artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-debian
+          path: wt-tarmac_*.deb
+          if-no-files-found: error
+
+  rpm:
+    name: RPM package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libgtk-4-dev libadwaita-1-dev rpm
+      - name: Build RPM package
+        run: |
+          set -euo pipefail
+          version=$(awk -F '"' '/^version = / { print $2; exit }' crates/app/Cargo.toml)
+          mkdir -p rpmbuild/BUILD rpmbuild/RPMS rpmbuild/SOURCES rpmbuild/SPECS
+          git archive --format=tar.gz --prefix="wt-tarmac-$version/" -o "rpmbuild/SOURCES/wt-tarmac-$version.tar.gz" HEAD
+          cp packaging/rpm/wt-tarmac.spec rpmbuild/SPECS/
+          rpmbuild --define "_topdir $PWD/rpmbuild" --define "pkgversion $version" -bb rpmbuild/SPECS/wt-tarmac.spec
+      - name: Upload RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-rpm
+          path: rpmbuild/RPMS/**/*.rpm
+          if-no-files-found: error
+
+  arch:
+    name: Arch Linux package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build Arch Linux package
+        run: |
+          set -euo pipefail
+          version=$(awk -F '"' '/^version = / { print $2; exit }' crates/app/Cargo.toml)
+          sed -i "s/^pkgver=.*/pkgver=$version/" packaging/arch/PKGBUILD
+          docker run --rm -v "$PWD:/work" -w /work archlinux:latest bash /work/packaging/arch/build.sh
+      - name: Upload Arch Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-arch
+          path: packaging/arch/*.pkg.tar.zst
+          if-no-files-found: error
+
+  nixos:
+    name: NixOS package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build NixOS package
+        run: |
+          set -euo pipefail
+          version=$(awk -F '"' '/^version = / { print $2; exit }' crates/app/Cargo.toml)
+          docker run --rm -v "$PWD:/work" -w /work nixos/nix:latest bash /work/packaging/nix/build.sh "$version"
+      - name: Upload NixOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-nixos
+          path: wt-tarmac-*.nar
+          if-no-files-found: error
+
+  flatpak:
+    name: Flatpak bundle
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      options: --privileged
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Select source revision
+        run: |
+          sed -i "s/commit: .*/commit: ${GITHUB_SHA}/" packaging/flatpak/io.github.pixtolero.wt_tarmac.yml
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            sed -i "s/tag: .*/tag: ${GITHUB_REF_NAME}/" packaging/flatpak/io.github.pixtolero.wt_tarmac.yml
+          fi
+      - name: Build Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/flatpak/io.github.pixtolero.wt_tarmac.yml
+          bundle: wt-tarmac.flatpak
+          cache-key: flatpak-builder-${{ github.sha }}
+          upload-artifact: "false"
+      - name: Upload Flatpak artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-flatpak
+          path: "*.flatpak"
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [debian, rpm, arch, nixos, flatpak]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Upload packages to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+          while IFS= read -r -d '' asset; do
+            gh release upload "$TAG" "$asset" --clobber
+          done < <(find release-assets -type f -print0)

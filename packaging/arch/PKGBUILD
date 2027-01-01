@@ -1,0 +1,26 @@
+pkgname=wt-tarmac
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="War Thunder skin manager for Linux"
+arch=('x86_64' 'aarch64')
+url='https://github.com/pixtolero/wt-tarmac'
+license=('MIT')
+depends=('gtk4' 'libadwaita')
+makedepends=('rust' 'pkgconf')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/pixtolero/wt-tarmac/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  mkdir -p .cargo
+  cargo vendor --locked vendor > .cargo/config.toml
+  cargo build --offline --release --locked --package wt-tarmac
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  install -Dm755 target/release/wt-tarmac "$pkgdir/usr/bin/wt-tarmac"
+  install -Dm644 packaging/desktop/io.github.pixtolero.wt_tarmac.desktop "$pkgdir/usr/share/applications/io.github.pixtolero.wt_tarmac.desktop"
+  install -Dm644 packaging/icons/io.github.pixtolero.wt_tarmac.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.pixtolero.wt_tarmac.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/wt-tarmac/LICENSE"
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WT Tarmac
+Comment=War Thunder skin manager for Linux
+Exec=wt-tarmac
+Icon=io.github.pixtolero.wt_tarmac
+Terminal=false
+Categories=Game;Utility;
+Keywords=War Thunder;skin;camouflage;
