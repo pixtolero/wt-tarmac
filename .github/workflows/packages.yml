@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing tag to publish as a prerelease (optional)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -144,12 +149,16 @@ jobs:
 
   release:
     name: Publish GitHub prerelease
-    if: startsWith(github.ref, 'refs/tags/')
+    if: >-
+      startsWith(github.ref, 'refs/tags/') ||
+      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: [debian, rpm, arch, nixos, flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
       - name: Download package artifacts
         uses: actions/download-artifact@v4
         with:
@@ -158,10 +167,15 @@ jobs:
       - name: Upload packages to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           set -euo pipefail
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [[ "$(gh release view "$TAG" --json isPrerelease --jq '.isPrerelease')" != "true" ]]; then
+              echo "Release $TAG already exists and is not a prerelease. Delete it or choose another tag."
+              exit 1
+            fi
+          else
             gh release create "$TAG" --title "$TAG" --generate-notes --prerelease
           fi
           while IFS= read -r -d '' asset; do
