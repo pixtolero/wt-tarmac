@@ -17,3 +17,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unit tests for the dependency-free core crate and Linux build documentation.
 - GitHub Actions CI for formatting, Clippy, and workspace tests.
 - Tag-driven package builds and GitHub Releases publication for Debian, RPM, Arch Linux, NixOS, and Flatpak.
+- Installation instructions for every package format and GitHub prerelease publication.

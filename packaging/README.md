@@ -1,6 +1,6 @@
 # Packaging and releases
 
-The GitHub Actions workflows build packages when a `v*` tag is pushed. The release job uploads the following files to the GitHub Release:
+The GitHub Actions workflows build packages when a `v*` tag is pushed. The release job uploads the following files to the GitHub prerelease:
 
 - Debian: `.deb` package;
 - RPM: `.rpm` package;
