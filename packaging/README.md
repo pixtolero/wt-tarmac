@@ -16,7 +16,7 @@ The Flatpak manifest requests host filesystem access so the application can loca
 
 ## Package recipes
 
-- `rpm/wt-tarmac.spec`: RPM spec file;
+- `rpm/wt-tarmac.spec` and `rpm/build.sh`: RPM spec file and Fedora build environment;
 - `arch/PKGBUILD`: Arch Linux package recipe;
 - `nix/default.nix`: NixOS package expression using `Cargo.lock` for dependency vendoring;
 - `flatpak/io.github.pixtolero.wt_tarmac.yml`: Flatpak manifest;
