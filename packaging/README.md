@@ -1,6 +1,6 @@
 # Packaging and releases
 
-The GitHub Actions workflows build packages when a `v*` tag is pushed. The release job uploads the following files to the GitHub prerelease:
+The GitHub Actions workflows build packages when a `v*` tag is pushed. The release job uploads the following files to the GitHub release:
 
 - Debian: `.deb` package;
 - RPM: `.rpm` package;
@@ -8,7 +8,7 @@ The GitHub Actions workflows build packages when a `v*` tag is pushed. The relea
 - NixOS: Nix archive (`.nar`) containing the package closure;
 - Flatpak: `.flatpak` bundle.
 
-Manual workflow runs can build and upload artifacts for testing. To publish an existing tag as a prerelease, run the workflow on `main` with `release_tag` set to the tag. The release job checks out the repository before using GitHub CLI. If the tag already has a normal release, delete that release or choose another tag.
+Manual workflow runs can build and upload artifacts for testing. The release job creates a normal GitHub release by default. To publish an existing tag, run the workflow on `main` with `release_tag` set to the tag and choose `release` or `prerelease` as the `release_type`. The release job checks out the repository before using GitHub CLI. If the tag already has a release of the other type, delete that release or choose another tag.
 
 Official AUR, nixpkgs, and Flathub submissions are separate maintainer actions. The CI builds and publishes packages to GitHub Releases; it does not submit changes to those upstream repositories.
 

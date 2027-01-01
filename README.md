@@ -33,12 +33,12 @@ sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev
 
 ## Installation
 
-Packages for Debian, RPM, Arch Linux, NixOS, and Flatpak are available on the [releases page](https://github.com/pixtolero/wt-tarmac/releases). The current prerelease is `v0.1.1`.
+Packages for Debian, RPM, Arch Linux, NixOS, and Flatpak are available on the [releases page](https://github.com/pixtolero/wt-tarmac/releases). The current release is `v0.2.0`.
 
 Set the release tag to download:
 
 ```bash
-RELEASE=v0.1.1
+RELEASE=v0.2.0
 ```
 
 Download the packages into an empty directory. These commands use [GitHub CLI](https://cli.github.com/).
@@ -120,6 +120,6 @@ WT Tarmac is an independent project with no affiliation with Gaijin.
 
 ## CI and packages
 
-GitHub Actions runs formatting, Clippy, and workspace tests on every push and pull request. Pushing a `v*` tag builds Debian, RPM, Arch Linux, NixOS, and Flatpak packages and uploads them to the GitHub prerelease.
+GitHub Actions runs formatting, Clippy, and workspace tests on every push and pull request. Pushing a `v*` tag builds Debian, RPM, Arch Linux, NixOS, and Flatpak packages and uploads them to the GitHub release.
 
 See [Packaging and releases](packaging/README.md) for package recipes and release details.
