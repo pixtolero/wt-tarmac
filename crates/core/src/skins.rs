@@ -6,6 +6,8 @@ use std::{
 
 use crate::game::is_game_root;
 
+const MAX_SKIN_DEPTH: usize = 32;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstalledSkin {
     pub name: String,
@@ -51,26 +53,8 @@ pub fn installed_skins(game_root: &Path) -> Result<Vec<InstalledSkin>, String> {
         return Err("The UserSkins folder must be a real directory, not a symlink.".to_owned());
     }
 
-    let entries =
-        fs::read_dir(&root).map_err(|error| format!("Could not read UserSkins: {error}"))?;
     let mut skins = Vec::new();
-    for entry in entries {
-        let entry = entry.map_err(|error| format!("Could not read UserSkins: {error}"))?;
-        let file_type = entry
-            .file_type()
-            .map_err(|error| format!("Could not read a skin: {error}"))?;
-        if !file_type.is_dir() || file_type.is_symlink() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with('.') {
-            continue;
-        }
-        skins.push(InstalledSkin {
-            name,
-            path: entry.path(),
-        });
-    }
+    collect_skins(&root, &root, 0, &mut skins)?;
     skins.sort_by(|left, right| {
         left.name
             .to_lowercase()
@@ -78,6 +62,63 @@ pub fn installed_skins(game_root: &Path) -> Result<Vec<InstalledSkin>, String> {
             .then_with(|| left.name.cmp(&right.name))
     });
     Ok(skins)
+}
+
+fn collect_skins(
+    root: &Path,
+    directory: &Path,
+    depth: usize,
+    skins: &mut Vec<InstalledSkin>,
+) -> Result<(), String> {
+    if depth > MAX_SKIN_DEPTH {
+        return Ok(());
+    }
+    let entries = fs::read_dir(directory)
+        .map_err(|error| format!("Could not read {}: {error}", directory.display()))?;
+    let mut subdirectories = Vec::new();
+    let mut has_blk = false;
+    for entry in entries {
+        let entry =
+            entry.map_err(|error| format!("Could not read {}: {error}", directory.display()))?;
+        let file_type = entry
+            .file_type()
+            .map_err(|error| format!("Could not read {}: {error}", entry.path().display()))?;
+        if file_type.is_symlink() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') {
+            continue;
+        }
+        let path = entry.path();
+        if file_type.is_dir() {
+            subdirectories.push(path);
+        } else if file_type.is_file()
+            && path
+                .extension()
+                .is_some_and(|extension| extension.to_string_lossy().eq_ignore_ascii_case("blk"))
+        {
+            has_blk = true;
+        }
+    }
+
+    if directory != root && has_blk {
+        let name = directory
+            .strip_prefix(root)
+            .map_err(|error| format!("Could not determine skin name: {error}"))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        skins.push(InstalledSkin {
+            name,
+            path: directory.to_path_buf(),
+        });
+        return Ok(());
+    }
+
+    for subdirectory in subdirectories {
+        collect_skins(root, &subdirectory, depth + 1, skins)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -102,21 +143,29 @@ mod tests {
     }
 
     #[test]
-    fn lists_real_skin_folders_in_name_order() {
+    fn lists_direct_and_nested_skin_folders() {
         let temp = TempDir::new("list-skins");
         let game = game_directory(&temp);
         let skins = game.join("UserSkins");
         fs::create_dir_all(skins.join("Zeta")).unwrap();
+        fs::write(skins.join("Zeta/skin.blk"), b"zeta").unwrap();
         fs::create_dir_all(skins.join("alpha")).unwrap();
+        fs::write(skins.join("alpha/config.blk"), b"alpha").unwrap();
+        fs::create_dir_all(skins.join("category/nested skin")).unwrap();
+        fs::write(skins.join("category/nested skin/nested.blk"), b"nested").unwrap();
+        fs::create_dir_all(skins.join("empty")).unwrap();
         fs::create_dir_all(skins.join(".hidden")).unwrap();
+        fs::write(skins.join(".hidden/hidden.blk"), b"hidden").unwrap();
         fs::write(skins.join("not-a-skin"), b"file").unwrap();
 
-        let names: Vec<String> = installed_skins(&game)
-            .unwrap()
-            .into_iter()
-            .map(|skin| skin.name)
-            .collect();
-        assert_eq!(names, vec!["alpha", "Zeta"]);
+        let installed = installed_skins(&game).unwrap();
+        let names: Vec<String> = installed.iter().map(|skin| skin.name.clone()).collect();
+        assert_eq!(names, vec!["alpha", "category/nested skin", "Zeta"]);
+        let nested = installed
+            .iter()
+            .find(|skin| skin.name == "category/nested skin")
+            .unwrap();
+        assert_eq!(nested.path, skins.join("category/nested skin"));
     }
 
     #[test]
@@ -137,5 +186,20 @@ mod tests {
 
         assert!(ensure_skins_root(&game).is_err());
         assert!(installed_skins(&game).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ignores_linked_skin_directories() {
+        let temp = TempDir::new("linked-skin");
+        let game = game_directory(&temp);
+        let skins = game.join("UserSkins");
+        fs::create_dir_all(&skins).unwrap();
+        let actual = temp.path().join("actual-skin");
+        fs::create_dir(&actual).unwrap();
+        fs::write(actual.join("skin.blk"), b"skin").unwrap();
+        std::os::unix::fs::symlink(&actual, skins.join("linked")).unwrap();
+
+        assert!(installed_skins(&game).unwrap().is_empty());
     }
 }

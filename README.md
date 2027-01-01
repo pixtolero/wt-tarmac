@@ -11,7 +11,7 @@ This initial version lays the foundation for a skin manager:
 - Automatic War Thunder detection in Steam, including additional Steam libraries;
 - Support for native and Flatpak Steam installations;
 - Game folder validation before making changes;
-- Browsing folders in `UserSkins`, with search;
+- Browsing direct and nested skin folders in `UserSkins`, with search and click-to-open;
 - Creating and opening the `UserSkins` folder.
 
 Skin downloading, importing, and cockpit editing will be added progressively.
