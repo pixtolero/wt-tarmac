@@ -19,9 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tag-driven package builds and GitHub Releases publication for Debian, RPM, Arch Linux, NixOS, and Flatpak.
 - Installation instructions for every package format and GitHub prerelease publication.
 - Fix the prerelease job checkout and support publishing an existing tag through `workflow_dispatch`.
-- Support nested skin folders and open a skin folder when its row is clicked.
+
+## [0.2.0] - 2027-01-01
+
+### Added
+
 - Add the public WT Live feed with search, sorting, pagination, publication links, and skin details.
 - Add official-host download validation and safe ZIP installation into `UserSkins` without overwriting existing skins.
+
+### Fixed
+
+- Support nested skin folders and open a skin folder when its row is clicked.
 
 ## [0.1.1] - 2027-01-01
 

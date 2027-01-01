@@ -29,6 +29,6 @@ modules:
     sources:
       - type: git
         url: https://github.com/pixtolero/wt-tarmac.git
-        tag: v0.1.1
-        commit: 1608470d37175a26edc514c0863e10b239f946f1
+        tag: v0.2.0
+        commit: 453fab5e982fb3d813befc4c7c8a0b458f4c18d6
       - cargo-sources.json
