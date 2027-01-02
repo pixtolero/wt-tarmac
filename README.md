@@ -33,12 +33,12 @@ sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev
 
 ## Installation
 
-Packages for Debian, RPM, Arch Linux, NixOS, and Flatpak are available on the [releases page](https://github.com/pixtolero/wt-tarmac/releases). The current release is `v0.2.0`.
+Packages for Debian, RPM, Arch Linux, NixOS, and Flatpak are available on the [releases page](https://github.com/pixtolero/wt-tarmac/releases). The current release is `v0.2.1`.
 
 Set the release tag to download:
 
 ```bash
-RELEASE=v0.2.0
+RELEASE=v0.2.1
 ```
 
 Download the packages into an empty directory. These commands use [GitHub CLI](https://cli.github.com/).

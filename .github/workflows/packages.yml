@@ -135,11 +135,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Select source revision
         run: |
-          sed -i "s/commit: .*/commit: ${GITHUB_SHA}/" packaging/flatpak/io.github.pixtolero.wt_tarmac.yml
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             sed -i "s/tag: .*/tag: ${GITHUB_REF_NAME}/" packaging/flatpak/io.github.pixtolero.wt_tarmac.yml
           else
-            sed -i "/^[[:space:]]*tag: /d" packaging/flatpak/io.github.pixtolero.wt_tarmac.yml
+            sed -i "s/tag: .*/commit: ${GITHUB_SHA}/" packaging/flatpak/io.github.pixtolero.wt_tarmac.yml
           fi
       - name: Build Flatpak bundle
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
