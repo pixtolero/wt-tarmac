@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop cutting off WT Live downloads that take longer than 30 seconds.
+- Keep the displayed search and sort when loading more WT Live results.
+- Apply a new search or sort made while a page is still loading.
+
 ### Added
 
 - MIT license for the new wt-tarmac code, with a separate attribution note for the original project and third-party assets.

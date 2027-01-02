@@ -16,6 +16,10 @@ pub const WT_LIVE_BASE: &str = "https://live.warthunder.com";
 pub const WT_LIVE_FEED_API: &str = "https://live.warthunder.com/api/feed/get_regular/";
 pub const FEED_PAGE_SIZE: usize = 25;
 
+// Downloads have no overall deadline: only a stalled connection times out.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+const FEED_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_REDIRECTS: usize = 8;
 const MAX_DOWNLOAD_SIZE: u64 = 4 * 1024 * 1024 * 1024;
 const MAX_PACK_ENTRIES: usize = 20_000;
@@ -85,11 +89,9 @@ impl Default for LiveClient {
 
 impl LiveClient {
     pub fn new() -> Self {
-        let agent = ureq::AgentBuilder::new()
-            .redirects(0)
-            .timeout(Duration::from_secs(30))
-            .build();
-        Self { agent }
+        Self {
+            agent: build_agent(IDLE_TIMEOUT),
+        }
     }
 
     pub fn fetch_feed(
@@ -119,6 +121,7 @@ impl LiveClient {
         let response = self
             .agent
             .post(WT_LIVE_FEED_API)
+            .timeout(FEED_TIMEOUT)
             .set("User-Agent", USER_AGENT)
             .set("Accept", "application/json, text/plain, */*")
             .set("Accept-Language", "en-US,en;q=0.9")
@@ -232,6 +235,15 @@ impl LiveClient {
         }
         Err("WT Live sent too many download redirects.".to_owned())
     }
+}
+
+fn build_agent(idle_timeout: Duration) -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout_connect(CONNECT_TIMEOUT)
+        .timeout_read(idle_timeout)
+        .timeout_write(idle_timeout)
+        .build()
 }
 
 pub fn is_trusted_url(value: &str) -> bool {
@@ -741,6 +753,33 @@ mod tests {
             writer.write_all(contents).unwrap();
         }
         writer.finish().unwrap();
+    }
+
+    #[test]
+    fn a_slow_but_active_transfer_outlasts_the_idle_timeout() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = stream.read(&mut [0; 1024]);
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\n")
+                .unwrap();
+            for _ in 0..8 {
+                std::thread::sleep(Duration::from_millis(200));
+                stream.write_all(b"x").unwrap();
+            }
+        });
+        let mut body = Vec::new();
+        build_agent(Duration::from_secs(1))
+            .get(&format!("http://{address}/"))
+            .call()
+            .unwrap()
+            .into_reader()
+            .read_to_end(&mut body)
+            .unwrap();
+        server.join().unwrap();
+        assert_eq!(body.len(), 8);
     }
 
     #[test]

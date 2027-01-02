@@ -7,6 +7,11 @@ struct LiveState {
     query: String,
     sort: FeedSort,
     page: u32,
+    /// Search and sort that produced `skins`; "Load more" must reuse them.
+    shown_query: String,
+    shown_sort: FeedSort,
+    /// Identifies the latest request, so older answers are ignored.
+    request: u64,
     skins: Vec<LiveSkin>,
     has_more: bool,
     loading: bool,
@@ -19,11 +24,55 @@ impl Default for LiveState {
             query: String::new(),
             sort: FeedSort::Newest,
             page: 0,
+            shown_query: String::new(),
+            shown_sort: FeedSort::Newest,
+            request: 0,
             skins: Vec::new(),
             has_more: false,
             loading: false,
             downloading: false,
         }
+    }
+}
+
+struct PageRequest {
+    id: u64,
+    page: u32,
+    query: String,
+    sort: FeedSort,
+}
+
+impl LiveState {
+    /// A new search replaces a pending request; "Load more" waits for it.
+    fn start_request(&mut self, append: bool) -> Option<PageRequest> {
+        if append && self.loading {
+            return None;
+        }
+        self.loading = true;
+        self.request += 1;
+        let (page, query, sort) = if append {
+            (self.page + 1, self.shown_query.clone(), self.shown_sort)
+        } else {
+            (0, self.query.clone(), self.sort)
+        };
+        Some(PageRequest {
+            id: self.request,
+            page,
+            query,
+            sort,
+        })
+    }
+
+    fn apply_page(&mut self, request: PageRequest, feed: LiveFeed) {
+        if request.page > 0 {
+            self.skins.extend(feed.skins);
+        } else {
+            self.skins = feed.skins;
+        }
+        self.page = request.page;
+        self.shown_query = request.query;
+        self.shown_sort = request.sort;
+        self.has_more = feed.has_more;
     }
 }
 
@@ -172,23 +221,18 @@ impl LiveUi {
     }
 
     fn fetch_page(self: &Rc<Self>, append: bool) {
-        if self.state.borrow().loading {
+        let Some(request) = self.state.borrow_mut().start_request(append) else {
             return;
-        }
-        let (page, query, sort) = {
-            let mut state = self.state.borrow_mut();
-            state.loading = true;
-            let page = if append { state.page + 1 } else { 0 };
-            (page, state.query.clone(), state.sort)
         };
         self.load_more_button.set_sensitive(false);
         self.status_label.set_label("Loading WT Live skins…");
         let (sender, receiver) = futures_channel::oneshot::channel();
         let ui = Rc::downgrade(self);
+        let (page, query, sort) = (request.page, request.query.clone(), request.sort);
         std::mem::drop(gtk::glib::spawn_future_local(async move {
             if let Ok(result) = receiver.await {
                 if let Some(ui) = ui.upgrade() {
-                    ui.finish_fetch(result, append, page);
+                    ui.finish_fetch(result, request);
                 }
             }
         }));
@@ -198,20 +242,15 @@ impl LiveUi {
         });
     }
 
-    fn finish_fetch(self: &Rc<Self>, result: Result<LiveFeed, String>, append: bool, page: u32) {
+    fn finish_fetch(self: &Rc<Self>, result: Result<LiveFeed, String>, request: PageRequest) {
+        if request.id != self.state.borrow().request {
+            return;
+        }
         self.state.borrow_mut().loading = false;
         match result {
             Ok(feed) => {
-                let mut state = self.state.borrow_mut();
-                if append {
-                    state.skins.extend(feed.skins);
-                } else {
-                    state.skins = feed.skins;
-                }
-                state.page = page;
-                state.has_more = feed.has_more;
-                let count = state.skins.len();
-                drop(state);
+                self.state.borrow_mut().apply_page(request, feed);
+                let count = self.state.borrow().skins.len();
                 self.render_skins();
                 self.status_label
                     .set_label(&format!("{count} WT Live skin(s) loaded."));
@@ -391,5 +430,46 @@ fn open_url(url: &str) {
     }
     if let Err(error) = std::process::Command::new("xdg-open").arg(url).spawn() {
         eprintln!("Could not open WT Live: {error}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty_feed() -> LiveFeed {
+        LiveFeed {
+            skins: Vec::new(),
+            has_more: true,
+        }
+    }
+
+    #[test]
+    fn load_more_keeps_the_search_that_is_displayed() {
+        let mut state = LiveState {
+            query: "tiger".to_owned(),
+            ..LiveState::default()
+        };
+        let first = state.start_request(false).unwrap();
+        state.apply_page(first, empty_feed());
+        state.loading = false;
+        state.query = "spitfire".to_owned();
+
+        let next = state.start_request(true).unwrap();
+
+        assert_eq!((next.page, next.query.as_str()), (1, "tiger"));
+    }
+
+    #[test]
+    fn a_new_sort_replaces_a_pending_request() {
+        let mut state = LiveState::default();
+        let first = state.start_request(false).unwrap();
+        state.sort = FeedSort::Rating;
+
+        let second = state.start_request(false).unwrap();
+
+        assert_ne!(first.id, second.id);
+        assert_eq!(second.sort, FeedSort::Rating);
+        assert!(state.start_request(true).is_none());
     }
 }
