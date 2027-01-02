@@ -1,4 +1,10 @@
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    path::PathBuf,
+    rc::Rc,
+    sync::{mpsc, Arc, Mutex},
+};
 
 use adw::prelude::*;
 use wt_tarmac_core::live::{is_trusted_url, FeedSort, LiveClient, LiveFeed, LiveSkin};
@@ -76,6 +82,58 @@ impl LiveState {
     }
 }
 
+const THUMBNAIL_WIDTH: i32 = 240;
+const THUMBNAIL_HEIGHT: i32 = 135;
+const THUMBNAIL_WORKERS: usize = 4;
+
+type ThumbnailResult = Result<gtk::gdk::Texture, String>;
+type ThumbnailJob = (String, futures_channel::oneshot::Sender<ThumbnailResult>);
+
+#[derive(Default)]
+struct Thumbnails {
+    loaded: HashMap<String, gtk::gdk::Texture>,
+    /// Pictures waiting for an image that is being downloaded.
+    waiting: HashMap<String, Vec<gtk::Picture>>,
+}
+
+fn start_thumbnail_workers() -> mpsc::Sender<ThumbnailJob> {
+    let (sender, receiver) = mpsc::channel::<ThumbnailJob>();
+    let receiver = Arc::new(Mutex::new(receiver));
+    for _ in 0..THUMBNAIL_WORKERS {
+        let receiver = Arc::clone(&receiver);
+        std::thread::spawn(move || {
+            let client = LiveClient::new();
+            loop {
+                let job = receiver.lock().map(|receiver| receiver.recv());
+                let Ok(Ok((url, reply))) = job else {
+                    break;
+                };
+                let _ = reply.send(load_thumbnail(&client, &url));
+            }
+        });
+    }
+    sender
+}
+
+fn load_thumbnail(client: &LiveClient, url: &str) -> ThumbnailResult {
+    let bytes = gtk::glib::Bytes::from_owned(client.fetch_image(url)?);
+    decode_thumbnail(&bytes)
+}
+
+/// Scales while decoding, so large screenshots do not fill the memory.
+fn decode_thumbnail(bytes: &gtk::glib::Bytes) -> ThumbnailResult {
+    let stream = gtk::gio::MemoryInputStream::from_bytes(bytes);
+    let pixbuf = gtk::gdk_pixbuf::Pixbuf::from_stream_at_scale(
+        &stream,
+        THUMBNAIL_WIDTH,
+        THUMBNAIL_HEIGHT,
+        true,
+        None::<&gtk::gio::Cancellable>,
+    )
+    .map_err(|error| format!("Could not read the image: {error}"))?;
+    Ok(gtk::gdk::Texture::for_pixbuf(&pixbuf))
+}
+
 struct LiveUi {
     window: adw::ApplicationWindow,
     game_root: Option<PathBuf>,
@@ -87,6 +145,8 @@ struct LiveUi {
     status_label: gtk::Label,
     state: RefCell<LiveState>,
     on_installed: Rc<dyn Fn()>,
+    thumbnails: RefCell<Thumbnails>,
+    thumbnail_jobs: mpsc::Sender<ThumbnailJob>,
 }
 
 pub fn build_window(
@@ -190,6 +250,8 @@ impl LiveUi {
             status_label,
             state: RefCell::new(LiveState::default()),
             on_installed,
+            thumbnails: RefCell::new(Thumbnails::default()),
+            thumbnail_jobs: start_thumbnail_workers(),
         }
     }
 
@@ -265,6 +327,10 @@ impl LiveUi {
 
     fn render_skins(self: &Rc<Self>) {
         let skins = self.state.borrow().skins.clone();
+        // The old rows are about to be removed.
+        for pictures in self.thumbnails.borrow_mut().waiting.values_mut() {
+            pictures.clear();
+        }
         while let Some(child) = self.skin_list.first_child() {
             self.skin_list.remove(&child);
         }
@@ -363,8 +429,68 @@ impl LiveUi {
         });
         actions.append(&download_button);
         content.append(&actions);
-        row.set_child(Some(&content));
+        content.set_hexpand(true);
+        let layout = gtk::Box::builder()
+            .orientation(gtk::Orientation::Horizontal)
+            .build();
+        if let Some(url) = &skin.thumbnail_url {
+            layout.append(&self.thumbnail(url));
+        }
+        layout.append(&content);
+        row.set_child(Some(&layout));
         row
+    }
+
+    fn thumbnail(self: &Rc<Self>, url: &str) -> gtk::Picture {
+        let picture = gtk::Picture::builder()
+            .width_request(THUMBNAIL_WIDTH)
+            .height_request(THUMBNAIL_HEIGHT)
+            .content_fit(gtk::ContentFit::Contain)
+            .halign(gtk::Align::Start)
+            .valign(gtk::Align::Start)
+            .margin_top(14)
+            .margin_bottom(14)
+            .margin_start(16)
+            .build();
+        let mut thumbnails = self.thumbnails.borrow_mut();
+        if let Some(texture) = thumbnails.loaded.get(url) {
+            picture.set_paintable(Some(texture));
+            return picture;
+        }
+        if let Some(pictures) = thumbnails.waiting.get_mut(url) {
+            pictures.push(picture.clone());
+            return picture;
+        }
+        thumbnails
+            .waiting
+            .insert(url.to_owned(), vec![picture.clone()]);
+        let (sender, receiver) = futures_channel::oneshot::channel();
+        let ui = Rc::downgrade(self);
+        let key = url.to_owned();
+        std::mem::drop(gtk::glib::spawn_future_local(async move {
+            if let Ok(result) = receiver.await {
+                if let Some(ui) = ui.upgrade() {
+                    ui.finish_thumbnail(key, result);
+                }
+            }
+        }));
+        let _ = self.thumbnail_jobs.send((url.to_owned(), sender));
+        picture
+    }
+
+    fn finish_thumbnail(&self, url: String, result: ThumbnailResult) {
+        let mut thumbnails = self.thumbnails.borrow_mut();
+        let pictures = thumbnails.waiting.remove(&url).unwrap_or_default();
+        match result {
+            Ok(texture) => {
+                for picture in pictures {
+                    picture.set_paintable(Some(&texture));
+                }
+                thumbnails.loaded.insert(url, texture);
+            }
+            // The row stays usable without its image; a later search retries.
+            Err(error) => eprintln!("{error}"),
+        }
     }
 
     fn download_skin(self: &Rc<Self>, skin: LiveSkin) {

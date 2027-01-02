@@ -93,7 +93,7 @@ The application first looks for an installation in the usual Steam folders. If n
 
 ## WT Live
 
-Click **Browse WT Live** to open the public skin feed. Type in the search field and press Enter, choose a sort order, or use **Load more** to fetch additional pages. **Open on WT Live** opens the publication in your browser.
+Click **Browse WT Live** to open the public skin feed with thumbnails. Type in the search field and press Enter, choose a sort order, or use **Load more** to fetch additional pages. **Open on WT Live** opens the publication in your browser.
 
 Choose your game folder before using **Download & install**. The application downloads the official archive, checks its paths and contents, and installs it in a new folder under `UserSkins` without overwriting an existing skin. Return to the main window and click **Refresh** to see the installed skins.
 
