@@ -5,6 +5,8 @@ pkgdesc="War Thunder skin manager for Linux"
 arch=('x86_64' 'aarch64')
 url='https://github.com/pixtolero/wt-tarmac'
 license=('MIT')
+# ring's C objects do not link when makepkg enables LTO.
+options=('!lto')
 depends=('gtk4' 'libadwaita')
 makedepends=('rust' 'pkgconf')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/pixtolero/wt-tarmac/archive/refs/tags/v$pkgver.tar.gz")
