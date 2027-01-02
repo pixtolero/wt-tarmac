@@ -1294,7 +1294,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wt-tarmac"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "futures-channel",
  "gtk4",
@@ -1304,7 +1304,7 @@ dependencies = [
 
 [[package]]
 name = "wt-tarmac-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "serde_json",

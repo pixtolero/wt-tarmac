@@ -9,14 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Show thumbnails in the WT Live browser.
-
-### Fixed
-
-- Fix the Arch Linux package build by disabling LTO.
-
-### Added
-
 - MIT license for the new wt-tarmac code, with a separate attribution note for the original project and third-party assets.
 - Initial Rust workspace with a GTK 4/libadwaita interface.
 - Automatic War Thunder detection through standard Steam and Flatpak library folders.
@@ -27,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tag-driven package builds and GitHub Releases publication for Debian, RPM, Arch Linux, NixOS, and Flatpak.
 - Installation instructions for every package format and GitHub release publication.
 - Fix the prerelease job checkout and support publishing an existing tag through `workflow_dispatch`.
+
+## [0.3.0] - 2027-01-02
+
+### Added
+
+- Show thumbnails in the WT Live browser.
+
+### Fixed
+
+- Fix the Arch Linux package build by disabling LTO.
 
 ## [0.2.1] - 2027-01-02
 
