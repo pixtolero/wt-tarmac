@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Show thumbnails in the WT Live browser.
+
 ### Fixed
 
 - Fix the Arch Linux package build by disabling LTO.

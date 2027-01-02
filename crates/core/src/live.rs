@@ -24,6 +24,7 @@ const MAX_REDIRECTS: usize = 8;
 const MAX_DOWNLOAD_SIZE: u64 = 4 * 1024 * 1024 * 1024;
 const MAX_PACK_ENTRIES: usize = 20_000;
 const MAX_UNPACKED_SIZE: u64 = 2 * 1024 * 1024 * 1024;
+const MAX_IMAGE_SIZE: u64 = 10 * 1024 * 1024;
 const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 WT-Tarmac/0.1";
 const TRUSTED_DOMAINS: &[&str] = &[
     "warthunder.com",
@@ -160,6 +161,42 @@ impl LiveClient {
         let archive = temporary.path().join("skin.zip");
         self.download_archive(url, &archive)?;
         install_archive(game_root, &archive, title)
+    }
+
+    /// Downloads a feed image from an official host.
+    pub fn fetch_image(&self, url: &str) -> Result<Vec<u8>, String> {
+        let mut current = parse_trusted_url(url)?;
+        for _ in 0..=MAX_REDIRECTS {
+            let response = self
+                .agent
+                .get(current.as_str())
+                .timeout(FEED_TIMEOUT)
+                .set("User-Agent", USER_AGENT)
+                .set("Referer", "https://live.warthunder.com/feed/camouflages/")
+                .call()
+                .map_err(|error| format!("Could not load the image: {error}"))?;
+            if (300..400).contains(&response.status()) {
+                let location = response
+                    .header("Location")
+                    .ok_or_else(|| "Image redirected without a link.".to_owned())?;
+                let next = current
+                    .join(location)
+                    .map_err(|error| format!("Invalid image redirect: {error}"))?;
+                current = parse_trusted_url(next.as_str())?;
+                continue;
+            }
+            let mut bytes = Vec::new();
+            response
+                .into_reader()
+                .take(MAX_IMAGE_SIZE + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|error| format!("Could not load the image: {error}"))?;
+            if bytes.len() as u64 > MAX_IMAGE_SIZE {
+                return Err("Image is too large.".to_owned());
+            }
+            return Ok(bytes);
+        }
+        Err("Too many image redirects.".to_owned())
     }
 
     fn download_archive(&self, url: &str, destination: &Path) -> Result<(), String> {
