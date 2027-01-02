@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix the Arch Linux package build by disabling LTO.
+
 ### Added
 
 - MIT license for the new wt-tarmac code, with a separate attribution note for the original project and third-party assets.
